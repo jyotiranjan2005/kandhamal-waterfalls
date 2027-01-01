@@ -1,10 +1,13 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
-import { catalogTargetCount, waterfalls, waterfallAreaGroups } from '../data/waterfalls';
+import { catalogTargetCount, getWaterfallGallery, hasValidCoordinates, isConfiguredMediaUrl, waterfalls, waterfallAreaGroups } from '../data/waterfalls';
 import { signatureClipPosterUrl, signatureClipUrl } from '../data/site-config';
 
 const remainingCount = Math.max(0, catalogTargetCount - waterfalls.length);
 const groupedPlaceCount = waterfalls.filter((waterfall) => waterfall.areaGroup).length;
+const placesWithCoordinates = waterfalls.filter((waterfall) => hasValidCoordinates(waterfall.coordinates)).length;
+const homepageClipUrl = isConfiguredMediaUrl(signatureClipUrl) ? signatureClipUrl : null;
+const homepageClipPosterUrl = isConfiguredMediaUrl(signatureClipPosterUrl) ? signatureClipPosterUrl : null;
 ---
 
 <SiteLayout
@@ -19,10 +22,10 @@ const groupedPlaceCount = waterfalls.filter((waterfall) => waterfall.areaGroup).
       <a class="button button-light" href="#waterfalls">Explore the waterfalls <span aria-hidden="true">↓</span></a>
       <div class="hero-caption"><span class="caption-line"></span> {String(waterfalls.length).padStart(2, '0')} named places <span class="caption-divider">/</span> 30 requested</div>
     </div>
-    <div class="hero-art" data-has-video={signatureClipUrl ? 'true' : 'false'} aria-hidden="true">
-      {signatureClipUrl && (
-        <video class="hero-video" muted loop playsinline preload="metadata" poster={signatureClipPosterUrl || undefined} data-ambient-video>
-          <source src={signatureClipUrl} type="video/mp4" />
+    <div class="hero-art" data-has-video={homepageClipUrl ? 'true' : 'false'} aria-hidden="true">
+      {homepageClipUrl && (
+        <video class="hero-video" muted loop playsinline preload="metadata" poster={homepageClipPosterUrl || undefined} data-ambient-video>
+          <source src={homepageClipUrl} type="video/mp4" />
         </video>
       )}
       <div class="art-sun"></div>
@@ -39,14 +42,14 @@ const groupedPlaceCount = waterfalls.filter((waterfall) => waterfall.areaGroup).
       </svg>
       <span class="art-coordinate">FIELD GUIDE&nbsp; / &nbsp;KANDHAMAL</span>
       <span class="art-label">A place worth<br />finding slowly.</span>
-      {!signatureClipUrl && <span class="hero-video-note">Slow-motion feature clip not configured</span>}
+      {!homepageClipUrl && <span class="hero-video-note">Slow-motion feature clip not configured</span>}
     </div>
     <div class="hero-index" aria-hidden="true">01<br /><span>—</span><br />30</div>
   </section>
 
   <section class="intro-strip" aria-label="Guide status">
-    <p><span class="status-pip"></span> Names, groups, and notes were user supplied—not independently verified.</p>
-    <p class="strip-detail">Coordinates, heights, and access details remain unavailable.</p>
+    <p><span class="status-pip"></span> Names, groups, and listed details were user supplied—not independently verified.</p>
+    <p class="strip-detail">Most locations still need verified coordinates, heights, and access details.</p>
   </section>
 
   <section class="section waterfalls-section" id="waterfalls">
@@ -55,7 +58,7 @@ const groupedPlaceCount = waterfalls.filter((waterfall) => waterfall.areaGroup).
         <p class="eyebrow eyebrow-dark">The collection <span class="eyebrow-number">01 — 30</span></p>
         <h2>Places to <em>begin.</em></h2>
       </div>
-      <p class="section-side-note">{waterfalls.length} named records. Distances and nearby notes are presented as user-supplied, not independently checked.</p>
+      <p class="section-side-note">{waterfalls.length} named records. User-supplied groups and available details are not independently verified.</p>
     </div>
     <div class="catalog-toolbar">
       <label class="search-box">
@@ -86,8 +89,8 @@ const groupedPlaceCount = waterfalls.filter((waterfall) => waterfall.areaGroup).
           <a class="card-image-link" href={`/waterfalls/${waterfall.slug}/`} aria-label={`View ${waterfall.name} guide`}>
             <div class="card-art" aria-hidden="true">
               <span class="card-art-number">{String(index + 1).padStart(2, '0')}</span>
-              {waterfall.galleryUrls[0] ? (
-                <img class="card-photo" src={waterfall.galleryUrls[0]} alt="" loading="lazy" decoding="async" />
+              {getWaterfallGallery(waterfall)[0] ? (
+                <img class="card-photo" src={getWaterfallGallery(waterfall)[0]} alt="" loading="lazy" decoding="async" />
               ) : (
                 <svg viewBox="0 0 400 225" fill="none">
                   <path d="m0 144 81-82 57 54 62-83 69 84 58-48 73 66v90H0v-81Z" fill="#638673" />
@@ -96,15 +99,15 @@ const groupedPlaceCount = waterfalls.filter((waterfall) => waterfall.areaGroup).
                   <path d="M0 196c57-11 110-11 174 0s122 12 226-3v32H0v-29Z" fill="#18372F" />
                 </svg>
               )}
-              <span class="card-art-caption">{waterfall.galleryUrls[0] ? 'Verified gallery photo' : 'Illustration · No photo supplied'}</span>
+              <span class="card-art-caption">{getWaterfallGallery(waterfall)[0] ? 'User-supplied photo · not independently verified' : 'Illustration · No photo supplied'}</span>
             </div>
           </a>
           <div class="card-content">
             <div class="card-topline"><span class="card-category">User-supplied group <span>·</span> {waterfall.areaGroup ?? 'Not supplied'}</span><span class="card-index">/{String(index + 1).padStart(2, '0')}</span></div>
             <h3><a href={`/waterfalls/${waterfall.slug}/`}>{waterfall.name}</a></h3>
-            <p class="card-description">A named place in the collection. Travel details are still to come.</p>
+            <p class="card-description">A named place in the collection. Available notes are user-supplied and not independently checked.</p>
             <div class="card-facts" aria-label={`${waterfall.name} quick facts`}>
-              <div><span>Height</span><strong>{waterfall.height ?? 'Not verified'}</strong></div>
+              <div><span>Height</span><strong>{waterfall.heightFt === null ? 'Not provided' : `${waterfall.heightFt} ft`}</strong></div>
               <div><span>Distance</span><strong>{waterfall.distanceFromHub ?? 'Not verified'}</strong></div>
               <span class="difficulty-badge">{waterfall.difficulty ?? 'Level not verified'}</span>
             </div>
@@ -137,15 +140,19 @@ const groupedPlaceCount = waterfalls.filter((waterfall) => waterfall.areaGroup).
     <div class="map-text">
       <p class="eyebrow">On the ground <span class="eyebrow-number">02</span></p>
       <h2>Good directions<br />start with <em>good data.</em></h2>
-      <p class="map-intro">Explore an interactive map when verified pins are available. The map page is ready to plot real coordinates—none have been supplied yet.</p>
+      <p class="map-intro">Explore an interactive map of catalog coordinates. Supplied coordinates are not independently verified; confirm locations before traveling.</p>
       <a class="text-link map-page-link" href="/map/">Open the interactive map <span aria-hidden="true">↗</span></a>
     </div>
-    <div class="map-placeholder" aria-label="Map not available; no verified coordinates have been supplied">
+    <div class="map-placeholder" aria-label={placesWithCoordinates > 0
+      ? `${placesWithCoordinates} supplied coordinate ${placesWithCoordinates === 1 ? 'set is' : 'sets are'} listed; they are not independently verified`
+      : 'No coordinates have been supplied'}>
       <div class="map-contours" aria-hidden="true"></div>
       <div class="map-pin-placeholder" aria-hidden="true">
         <svg viewBox="0 0 44 54" fill="none"><path d="M22 51s18-19 18-31A18 18 0 1 0 4 20c0 12 18 31 18 31Z" stroke="currentColor" stroke-width="1.4" /><circle cx="22" cy="20" r="5" stroke="currentColor" stroke-width="1.4" /><path d="M17 33c3 2 7 2 10 0" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" /></svg>
       </div>
-      <p class="map-placeholder-label">Leaflet map<br /><span>waiting on verified coordinates</span></p>
+      <p class="map-placeholder-label">Leaflet map<br /><span>{placesWithCoordinates > 0
+        ? `${placesWithCoordinates} coordinate ${placesWithCoordinates === 1 ? 'set' : 'sets'} listed · not verified`
+        : 'waiting on coordinates'}</span></p>
       <span class="map-scale" aria-hidden="true">N <span>↑</span></span>
     </div>
   </section>

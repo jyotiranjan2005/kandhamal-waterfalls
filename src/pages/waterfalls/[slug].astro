@@ -1,6 +1,13 @@
 ---
 import SiteLayout from '../../layouts/SiteLayout.astro';
-import { hasValidCoordinates, waterfalls, type Waterfall } from '../../data/waterfalls';
+import {
+  getWaterfallGallery,
+  hasValidCoordinates,
+  isConfiguredMediaUrl,
+  isConfiguredYouTubeId,
+  waterfalls,
+  type Waterfall,
+} from '../../data/waterfalls';
 
 export function getStaticPaths() {
   return waterfalls.map((waterfall) => ({
@@ -11,11 +18,16 @@ export function getStaticPaths() {
 
 const { waterfall } = Astro.props as { waterfall: Waterfall };
 const coordinates = hasValidCoordinates(waterfall.coordinates) ? waterfall.coordinates : null;
+const displayName = /waterfall$/i.test(waterfall.name) ? waterfall.name : `${waterfall.name} Waterfall`;
+const headingName = displayName.replace(/ waterfall$/i, '');
+const galleryUrls = getWaterfallGallery(waterfall);
+const youtubeId = isConfiguredYouTubeId(waterfall.youtubeId) ? waterfall.youtubeId : null;
+const heroClipUrl = isConfiguredMediaUrl(waterfall.heroClipUrl) ? waterfall.heroClipUrl : null;
 const facts = [
   ['User-provided area group', waterfall.areaGroup],
   ['Block', waterfall.block],
   ['Region', waterfall.region],
-  ['Height', waterfall.height],
+  ['Height', waterfall.heightFt === null ? null : `${waterfall.heightFt} ft`],
   ['River', waterfall.river],
   ['Best months', waterfall.bestMonths ?? waterfall.bestSeason],
   ['Distance from hub', waterfall.distanceFromHub],
@@ -24,31 +36,34 @@ const facts = [
   ['Trekking level', waterfall.difficulty],
 ];
 const mapUrl = coordinates
-  ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${coordinates.latitude},${coordinates.longitude}`)}`
-  : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${waterfall.name} waterfall`)}`;
+  ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${coordinates.lat},${coordinates.lng}`)}`
+  : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(displayName)}`;
 ---
 
 <SiteLayout
-  title={waterfall.name}
-  description={`A growing field guide entry for ${waterfall.name}. Check what is known, what still needs verification, and prepare a personal trip list.`}
+  title={displayName}
+  description={`A growing field guide entry for ${displayName}. Check what is known, what still needs verification, and prepare a personal trip list.`}
 >
   <section class="detail-hero">
     <div class="detail-hero-copy">
-      <p class="breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href="/#waterfalls">Waterfalls</a><span aria-hidden="true">/</span>{waterfall.name}</p>
+      <p class="breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href="/#waterfalls">Waterfalls</a><span aria-hidden="true">/</span>{displayName}</p>
       <p class="eyebrow"><span class="eyebrow-dot"></span> Field guide entry <span class="eyebrow-number">01</span></p>
-      <h1>{waterfall.name}<br /><em>Waterfall.</em></h1>
-      <p class="hero-intro">Names and any listed distance or nearby-place notes came from the supplied list and have not been independently checked. Other travel facts remain unavailable.</p>
+      <h1>{headingName}<br /><em>Waterfall.</em></h1>
+      <p class="hero-intro">Names and listed details are user-supplied and have not been independently verified. Confirm information locally before traveling.</p>
+      {waterfall.description && <p class="detail-description">{waterfall.description}<span> User-supplied; not independently verified.</span></p>}
       {waterfall.aliases.length > 0 && <p class="detail-aliases">Also listed as: {waterfall.aliases.join(', ')}</p>}
       <a class="button button-light" href={mapUrl} target="_blank" rel="noreferrer">
         Open in Google Maps
         <span aria-hidden="true">↗</span>
       </a>
-      {!coordinates && <p class="map-link-note">This opens a name search, not a verified pin. Confirm the location before setting out.</p>}
+      {coordinates
+        ? <p class="map-link-note">These coordinates were user-supplied and have not been independently verified. Confirm the location before setting out.</p>
+        : <p class="map-link-note">This opens a name search, not a verified pin. Confirm the location before setting out.</p>}
     </div>
-    <div class="detail-hero-art" data-has-video={waterfall.heroClipUrl ? 'true' : 'false'} aria-hidden="true">
-      {waterfall.heroClipUrl && (
-        <video class="detail-hero-video" muted loop playsinline preload="metadata" poster={waterfall.galleryUrls[0] || undefined} data-ambient-video>
-          <source src={waterfall.heroClipUrl} type="video/mp4" />
+    <div class="detail-hero-art" data-has-video={heroClipUrl ? 'true' : 'false'} aria-hidden="true">
+      {heroClipUrl && (
+        <video class="detail-hero-video" muted loop playsinline preload="metadata" poster={galleryUrls[0] || undefined} data-ambient-video>
+          <source src={heroClipUrl} type="video/mp4" />
         </video>
       )}
       <span class="detail-art-index">FIELD NOTE&nbsp; / &nbsp;{waterfall.slug.toUpperCase()}</span>
@@ -60,9 +75,9 @@ const mapUrl = coordinates
         <path d="M284 247c17 8 34 8 51 0m-45 16c13 7 26 7 39 0" stroke="#A9CFCA" stroke-width="3" stroke-linecap="round" />
         <path d="M0 393c87-17 147-10 207 4s117 12 184-5 143-19 209 1v67H0v-67Z" fill="#102A24" />
       </svg>
-      {waterfall.heroClipUrl
+      {heroClipUrl
         ? <p class="detail-art-caption">Slow-motion clip<br /><span>added to this field guide.</span></p>
-        : <p class="detail-art-caption">No verified photographs<br /><span>or coordinates supplied yet.</span></p>}
+        : <p class="detail-art-caption">No short clip<br /><span>configured for this entry yet.</span></p>}
     </div>
   </section>
 
@@ -71,7 +86,7 @@ const mapUrl = coordinates
       <div class="facts-heading">
         <p class="eyebrow eyebrow-dark">The field notes <span class="eyebrow-number">01</span></p>
         <h2 id="facts-heading">Know before<br />you <em>go.</em></h2>
-        <p>User-provided names, groups, distances, and nearby notes are not independently verified. Unspecified details remain blank.</p>
+        <p>User-provided names and listed details are not independently verified. Unspecified fields remain blank.</p>
       </div>
       <dl class="facts-grid">
         {facts.map(([label, value]) => (
@@ -82,7 +97,7 @@ const mapUrl = coordinates
         ))}
         <div class="fact-item">
           <dt>Coordinates</dt>
-          <dd>{coordinates ? `${coordinates.latitude}, ${coordinates.longitude}` : <span class="fact-missing">Not yet verified</span>}</dd>
+          <dd>{coordinates ? `${coordinates.lat}, ${coordinates.lng}` : <span class="fact-missing">Not yet verified</span>}</dd>
         </div>
       </dl>
     </section>
@@ -102,11 +117,11 @@ const mapUrl = coordinates
         <div><p class="eyebrow eyebrow-dark">Watch & wander <span class="eyebrow-number">03</span></p><h2 id="media-heading">The <em>view.</em></h2></div>
         <p>Videos and photos will be added when available.</p>
       </div>
-      {waterfall.youtubeId ? (
+      {youtubeId ? (
         <div class="video-frame">
           <iframe
-            src={`https://www.youtube-nocookie.com/embed/${waterfall.youtubeId}`}
-            title={`${waterfall.name} waterfall video`}
+            src={`https://www.youtube-nocookie.com/embed/${youtubeId}`}
+            title={`${displayName} video`}
             loading="lazy"
             referrerpolicy="strict-origin-when-cross-origin"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
@@ -120,11 +135,11 @@ const mapUrl = coordinates
           <span class="media-empty-label">VIDEO&nbsp; / &nbsp;—</span>
         </div>
       )}
-      {waterfall.galleryUrls.length > 0 ? (
-        <div class="photo-gallery" aria-label={`${waterfall.name} photo gallery`}>
-          {waterfall.galleryUrls.map((url, index) => (
+      {galleryUrls.length > 0 ? (
+        <div class="photo-gallery" aria-label={`${displayName} photo gallery`}>
+          {galleryUrls.map((url, index) => (
             <button class="gallery-image" type="button" data-gallery-image={url} aria-label={`Open photo ${index + 1} of ${waterfall.name}`}>
-              <img src={url} alt={`${waterfall.name} waterfall, photo ${index + 1}`} loading="lazy" decoding="async" />
+              <img src={url} alt={`${displayName}, photo ${index + 1}`} loading="lazy" decoding="async" />
             </button>
           ))}
         </div>
@@ -143,7 +158,10 @@ const mapUrl = coordinates
         <h2>Worth knowing<br /><em>beforehand.</em></h2>
       </div>
       {waterfall.tips.length > 0 ? (
-        <ul>{waterfall.tips.map((tip) => <li>{tip}</li>)}</ul>
+        <div>
+          <p class="unverified-note">These tips were user-supplied and have not been independently verified.</p>
+          <ul>{waterfall.tips.map((tip) => <li>{tip}</li>)}</ul>
+        </div>
       ) : (
         <p class="tips-empty">No access or safety tips have been verified for this place yet. Check locally before traveling.</p>
       )}

@@ -1,6 +1,6 @@
 export type WaterfallCoordinates = {
-  latitude: number;
-  longitude: number;
+  lat: number;
+  lng: number;
 };
 
 export type Waterfall = {
@@ -10,7 +10,7 @@ export type Waterfall = {
   areaGroup: string | null;
   block: string | null;
   region: string | null;
-  height: string | null;
+  heightFt: number | null;
   river: string | null;
   bestMonths: string | null;
   bestSeason: string | null;
@@ -22,7 +22,9 @@ export type Waterfall = {
   coordinates: WaterfallCoordinates | null;
   youtubeId: string | null;
   heroClipUrl: string | null;
-  galleryUrls: string[];
+  coverImage: string | null;
+  gallery: string[];
+  description: string | null;
   tips: string[];
   sources: string[];
 };
@@ -32,16 +34,54 @@ export function hasValidCoordinates(
 ): coordinates is WaterfallCoordinates {
   return Boolean(
     coordinates
-      && Number.isFinite(coordinates.latitude)
-      && Number.isFinite(coordinates.longitude)
-      && coordinates.latitude >= -90
-      && coordinates.latitude <= 90
-      && coordinates.longitude >= -180
-      && coordinates.longitude <= 180,
+      && Number.isFinite(coordinates.lat)
+      && Number.isFinite(coordinates.lng)
+      && coordinates.lat >= -90
+      && coordinates.lat <= 90
+      && coordinates.lng >= -180
+      && coordinates.lng <= 180,
   );
 }
 
-type SuppliedNotes = Partial<Pick<Waterfall, 'aliases' | 'distanceFromHub' | 'nearbyNotes' | 'river'>>;
+export function isConfiguredYouTubeId(youtubeId: string | null): youtubeId is string {
+  return Boolean(youtubeId?.trim() && !/\bYOUR_[A-Z0-9_]+\b/i.test(youtubeId));
+}
+
+export function isConfiguredMediaUrl(url: string | null): url is string {
+  if (!url?.trim() || /\bYOUR_[A-Z0-9_]+\b/i.test(url)) return false;
+  try {
+    const parsedUrl = new URL(url);
+    const hostname = parsedUrl.hostname.toLowerCase();
+    return parsedUrl.protocol === 'https:'
+      && hostname !== 'yourdomain.com'
+      && !hostname.endsWith('.yourdomain.com');
+  } catch {
+    return false;
+  }
+}
+
+export function getWaterfallGallery(waterfall: Pick<Waterfall, 'coverImage' | 'gallery'>): string[] {
+  return [waterfall.coverImage, ...waterfall.gallery].filter(isConfiguredMediaUrl);
+}
+
+type SuppliedNotes = Partial<Pick<
+  Waterfall,
+  | 'aliases'
+  | 'nearbyNotes'
+  | 'region'
+  | 'heightFt'
+  | 'distanceFromHub'
+  | 'river'
+  | 'bestSeason'
+  | 'difficulty'
+  | 'roadCondition'
+  | 'coordinates'
+  | 'youtubeId'
+  | 'coverImage'
+  | 'gallery'
+  | 'description'
+  | 'tips'
+>>;
 
 function namedLocation(
   slug: string,
@@ -56,7 +96,7 @@ function namedLocation(
     areaGroup,
     block: null,
     region: null,
-    height: null,
+    heightFt: null,
     river: null,
     bestMonths: null,
     bestSeason: null,
@@ -68,7 +108,9 @@ function namedLocation(
     coordinates: null,
     youtubeId: null,
     heroClipUrl: null,
-    galleryUrls: [],
+    coverImage: null,
+    gallery: [],
+    description: null,
     tips: [],
     sources: [],
     ...suppliedNotes,
@@ -93,9 +135,20 @@ const [
 
 // Names, groupings, and notes below were supplied by the user; they are not independently verified.
 export const waterfalls: Waterfall[] = [
-  namedLocation('putudi', 'Putudi', phulbaniGroup, {
-    distanceFromHub: '~18 km from Phulbani',
+  namedLocation('putudi', 'Putudi Waterfall', phulbaniGroup, {
+    region: 'Phulbani',
+    heightFt: 60,
+    distanceFromHub: '~18 km from Phulbani town',
     river: 'Salunki River',
+    bestSeason: 'October – March',
+    difficulty: 'Moderate',
+    roadCondition: 'Paved road initially, followed by an off-road forest stretch',
+    coordinates: { lat: 20.419, lng: 84.178 },
+    description: 'Set along the Salunki River inside dense forest, Putudi is one of the best-known waterfalls near Phulbani, featuring a wide rocky basin and scenic viewpoint.',
+    tips: [
+      'Carry drinking water and snacks; shops are limited near the falls.',
+      'Wear footwear with good grip when descending wet rocks.',
+    ],
   }),
   namedLocation('pakdajhar', 'Pakdajhar', phulbaniGroup, {
     distanceFromHub: '~21 km from Phulbani / 7 km from Sudrukumpa',

@@ -182,6 +182,8 @@ h1 em, h2 em { color: #d3a27c; font-weight: 500; }
 .breadcrumb span { color: #698071; }
 .detail-hero h1 { font-size: clamp(55px, 6.6vw, 82px); }
 .detail-hero .hero-intro { max-width: 370px; }
+.detail-description { max-width: 390px; margin: -13px 0 22px; color: #b7c5b8; font-size: 11px; line-height: 1.8; }
+.detail-description span { color: #92a596; font-size: 9px; }
 .detail-hero-art { position: relative; align-self: center; min-height: 380px; margin: 4px -6vw -27px -4vw; overflow: hidden; }
 .detail-hero-art::before { position: absolute; z-index: 1; inset: 0; background: linear-gradient(90deg, var(--forest) 0%, transparent 43%), linear-gradient(0deg, var(--forest) 0%, transparent 33%); content: ''; }
 .detail-hero-art svg { position: absolute; right: 0; bottom: 0; width: 100%; height: 100%; }
@@ -413,6 +415,7 @@ h1 em, h2 em { color: #d3a27c; font-weight: 500; }
 .planner-data-note .text-link { color: #e1e9de; }
 .card-category { display: block; max-width: 82%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .detail-aliases { margin: -14px 0 22px; color: #b7c4b8; font-size: 9px; line-height: 1.7; }
+.unverified-note { margin: 0 0 12px; color: #8a9289; font-size: 9px; line-height: 1.7; }
 .nearby-notes { display: grid; grid-template-columns: .72fr 1.28fr; align-items: center; gap: 45px; padding: 57px 0; border-bottom: 1px solid var(--line); }
 .nearby-notes .eyebrow { margin-bottom: 14px; }
 .nearby-notes h2 { margin: 0; color: var(--ink); font-family: var(--serif); font-size: 38px; font-weight: 500; line-height: 1.1; letter-spacing: -.035em; }

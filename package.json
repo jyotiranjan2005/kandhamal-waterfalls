@@ -7,7 +7,8 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "check": "astro check"
+    "check": "astro check",
+    "test:waterfalls": "npm run build && node --experimental-strip-types --test tests/waterfalls.test.mjs"
   },
   "engines": {
     "node": ">=18.17.1"
