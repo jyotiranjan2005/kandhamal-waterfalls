@@ -1,0 +1,196 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import { hasValidCoordinates, waterfalls, type Waterfall } from '../../data/waterfalls';
+
+export function getStaticPaths() {
+  return waterfalls.map((waterfall) => ({
+    params: { slug: waterfall.slug },
+    props: { waterfall },
+  }));
+}
+
+const { waterfall } = Astro.props as { waterfall: Waterfall };
+const coordinates = hasValidCoordinates(waterfall.coordinates) ? waterfall.coordinates : null;
+const facts = [
+  ['User-provided area group', waterfall.areaGroup],
+  ['Block', waterfall.block],
+  ['Region', waterfall.region],
+  ['Height', waterfall.height],
+  ['River', waterfall.river],
+  ['Best months', waterfall.bestMonths ?? waterfall.bestSeason],
+  ['Distance from hub', waterfall.distanceFromHub],
+  ['Road status', waterfall.roadCondition],
+  ['Entry fee', waterfall.entryFee],
+  ['Trekking level', waterfall.difficulty],
+];
+const mapUrl = coordinates
+  ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${coordinates.latitude},${coordinates.longitude}`)}`
+  : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${waterfall.name} waterfall`)}`;
+---
+
+<SiteLayout
+  title={waterfall.name}
+  description={`A growing field guide entry for ${waterfall.name}. Check what is known, what still needs verification, and prepare a personal trip list.`}
+>
+  <section class="detail-hero">
+    <div class="detail-hero-copy">
+      <p class="breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href="/#waterfalls">Waterfalls</a><span aria-hidden="true">/</span>{waterfall.name}</p>
+      <p class="eyebrow"><span class="eyebrow-dot"></span> Field guide entry <span class="eyebrow-number">01</span></p>
+      <h1>{waterfall.name}<br /><em>Waterfall.</em></h1>
+      <p class="hero-intro">Names and any listed distance or nearby-place notes came from the supplied list and have not been independently checked. Other travel facts remain unavailable.</p>
+      {waterfall.aliases.length > 0 && <p class="detail-aliases">Also listed as: {waterfall.aliases.join(', ')}</p>}
+      <a class="button button-light" href={mapUrl} target="_blank" rel="noreferrer">
+        Open in Google Maps
+        <span aria-hidden="true">↗</span>
+      </a>
+      {!coordinates && <p class="map-link-note">This opens a name search, not a verified pin. Confirm the location before setting out.</p>}
+    </div>
+    <div class="detail-hero-art" data-has-video={waterfall.heroClipUrl ? 'true' : 'false'} aria-hidden="true">
+      {waterfall.heroClipUrl && (
+        <video class="detail-hero-video" muted loop playsinline preload="metadata" poster={waterfall.galleryUrls[0] || undefined} data-ambient-video>
+          <source src={waterfall.heroClipUrl} type="video/mp4" />
+        </video>
+      )}
+      <span class="detail-art-index">FIELD NOTE&nbsp; / &nbsp;{waterfall.slug.toUpperCase()}</span>
+      <svg viewBox="0 0 600 460" fill="none">
+        <path d="m0 238 108-119 90 83 92-116 98 125 82-90 130 106v233H0V238Z" fill="#5A8068" />
+        <path d="m0 282 109-108 92 73 91-75 96 90 92-69 120 92v179H0V282Z" fill="#305747" />
+        <path d="m0 339 120-78 93 47 86-55 94 58 88-38 117 62v134H0V339Z" fill="#16392F" />
+        <path d="M284 177c9-19 24-19 32 0l23 58-17 26-22 24-22-24-17-26 23-58Z" fill="#DDEBDC" />
+        <path d="M284 247c17 8 34 8 51 0m-45 16c13 7 26 7 39 0" stroke="#A9CFCA" stroke-width="3" stroke-linecap="round" />
+        <path d="M0 393c87-17 147-10 207 4s117 12 184-5 143-19 209 1v67H0v-67Z" fill="#102A24" />
+      </svg>
+      {waterfall.heroClipUrl
+        ? <p class="detail-art-caption">Slow-motion clip<br /><span>added to this field guide.</span></p>
+        : <p class="detail-art-caption">No verified photographs<br /><span>or coordinates supplied yet.</span></p>}
+    </div>
+  </section>
+
+  <div class="detail-content">
+    <section class="facts-panel" aria-labelledby="facts-heading">
+      <div class="facts-heading">
+        <p class="eyebrow eyebrow-dark">The field notes <span class="eyebrow-number">01</span></p>
+        <h2 id="facts-heading">Know before<br />you <em>go.</em></h2>
+        <p>User-provided names, groups, distances, and nearby notes are not independently verified. Unspecified details remain blank.</p>
+      </div>
+      <dl class="facts-grid">
+        {facts.map(([label, value]) => (
+          <div class="fact-item">
+            <dt>{label}</dt>
+            <dd>{value ?? <span class="fact-missing">Not yet verified</span>}</dd>
+          </div>
+        ))}
+        <div class="fact-item">
+          <dt>Coordinates</dt>
+          <dd>{coordinates ? `${coordinates.latitude}, ${coordinates.longitude}` : <span class="fact-missing">Not yet verified</span>}</dd>
+        </div>
+      </dl>
+    </section>
+
+    {waterfall.nearbyNotes.length > 0 && (
+      <section class="nearby-notes" aria-labelledby="nearby-notes-heading">
+        <div>
+          <p class="eyebrow eyebrow-dark">User-supplied notes <span class="eyebrow-number">02</span></p>
+          <h2 id="nearby-notes-heading">Around this<br /><em>place.</em></h2>
+        </div>
+        <ul>{waterfall.nearbyNotes.map((note) => <li>{note}</li>)}</ul>
+      </section>
+    )}
+
+    <section class="detail-media" aria-labelledby="media-heading">
+      <div class="media-section-heading">
+        <div><p class="eyebrow eyebrow-dark">Watch & wander <span class="eyebrow-number">03</span></p><h2 id="media-heading">The <em>view.</em></h2></div>
+        <p>Videos and photos will be added when available.</p>
+      </div>
+      {waterfall.youtubeId ? (
+        <div class="video-frame">
+          <iframe
+            src={`https://www.youtube-nocookie.com/embed/${waterfall.youtubeId}`}
+            title={`${waterfall.name} waterfall video`}
+            loading="lazy"
+            referrerpolicy="strict-origin-when-cross-origin"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            allowfullscreen
+          ></iframe>
+        </div>
+      ) : (
+        <div class="media-empty">
+          <span class="media-play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="m9 6 10 6-10 6V6Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" /></svg></span>
+          <div><strong>No video linked yet.</strong><p>A YouTube feature will appear here once a verified video is available.</p></div>
+          <span class="media-empty-label">VIDEO&nbsp; / &nbsp;—</span>
+        </div>
+      )}
+      {waterfall.galleryUrls.length > 0 ? (
+        <div class="photo-gallery" aria-label={`${waterfall.name} photo gallery`}>
+          {waterfall.galleryUrls.map((url, index) => (
+            <button class="gallery-image" type="button" data-gallery-image={url} aria-label={`Open photo ${index + 1} of ${waterfall.name}`}>
+              <img src={url} alt={`${waterfall.name} waterfall, photo ${index + 1}`} loading="lazy" decoding="async" />
+            </button>
+          ))}
+        </div>
+      ) : (
+        <div class="gallery-empty"><span class="gallery-empty-symbol" aria-hidden="true">◌</span><span>Photo gallery coming later</span><span class="gallery-empty-rule"></span></div>
+      )}
+      <dialog class="lightbox" aria-label={`${waterfall.name} photo viewer`}>
+        <button class="lightbox-close" type="button" aria-label="Close photo">×</button>
+        <img alt={`${waterfall.name} waterfall`} />
+      </dialog>
+    </section>
+
+    <section class="detail-tips">
+      <div>
+        <p class="eyebrow eyebrow-dark">A little preparation <span class="eyebrow-number">04</span></p>
+        <h2>Worth knowing<br /><em>beforehand.</em></h2>
+      </div>
+      {waterfall.tips.length > 0 ? (
+        <ul>{waterfall.tips.map((tip) => <li>{tip}</li>)}</ul>
+      ) : (
+        <p class="tips-empty">No access or safety tips have been verified for this place yet. Check locally before traveling.</p>
+      )}
+    </section>
+  </div>
+
+  <section class="detail-cta">
+    <div><p class="eyebrow">Keep exploring</p><h2>One more for<br /><em>the list?</em></h2></div>
+    <a class="button button-light" href="/#waterfalls">Back to all waterfalls <span aria-hidden="true">↗</span></a>
+  </section>
+</SiteLayout>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-gallery-image]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const dialog = document.querySelector<HTMLDialogElement>('.lightbox');
+      const image = dialog?.querySelector('img');
+      if (!dialog || !image) return;
+      image.src = button.dataset.galleryImage ?? '';
+      dialog.showModal();
+    });
+  });
+  const lightbox = document.querySelector<HTMLDialogElement>('.lightbox');
+  lightbox?.querySelector('button')?.addEventListener('click', () => lightbox.close());
+  lightbox?.addEventListener('click', (event) => {
+    if (event.target === lightbox) lightbox.close();
+  });
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  document.querySelectorAll<HTMLVideoElement>('[data-ambient-video]').forEach((video) => {
+    const syncPlayback = () => {
+      if (reducedMotion.matches) {
+        video.pause();
+        if (!video.poster) {
+          video.classList.add('video-unavailable');
+          video.closest<HTMLElement>('[data-has-video]')?.setAttribute('data-has-video', 'false');
+        }
+        return;
+      }
+      video.playbackRate = 0.75;
+      video.classList.remove('video-unavailable');
+      video.closest<HTMLElement>('[data-has-video]')?.setAttribute('data-has-video', 'true');
+      void video.play().catch(() => {
+        video.classList.add('video-unavailable');
+        video.closest<HTMLElement>('[data-has-video]')?.setAttribute('data-has-video', 'false');
+      });
+    };
+    syncPlayback();
+    reducedMotion.addEventListener('change', syncPlayback);
+  });
+</script>

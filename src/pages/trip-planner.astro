@@ -1,0 +1,206 @@
+---
+import SiteLayout from '../layouts/SiteLayout.astro';
+import { waterfalls, waterfallAreaGroups } from '../data/waterfalls';
+
+const places = waterfalls.map(({ slug, name, areaGroup }) => ({ slug, name, areaGroup }));
+const days = [1, 2, 3, 4, 5];
+---
+
+<SiteLayout
+  title="Trip planner"
+  description="Create a personal five-day waterfall shortlist for Kandhamal. Days are blank until real location data can support route recommendations."
+>
+  <section class="planner-hero">
+    <p class="breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span>Trip planner</p>
+    <p class="eyebrow eyebrow-dark">Your trip, your pace <span class="eyebrow-number">01</span></p>
+    <h1>Make room<br />for <em>wonder.</em></h1>
+    <p>Arrange saved places across five days. These user-provided area groups can be copied into a draft plan, but they are not independently verified and do not establish nearby roads, travel times, or a suggested route.</p>
+  </section>
+
+  <section class="planner-section" aria-labelledby="planner-days-heading">
+    <div class="planner-section-heading">
+      <div>
+        <p class="eyebrow eyebrow-dark">A blank canvas <span class="eyebrow-number">02</span></p>
+        <h2 id="planner-days-heading">Five days, <em>yours to shape.</em></h2>
+      </div>
+      <p>Save places on the home page first, then assign them to a day. You can group them however you like; this planner does not estimate distance or travel time.</p>
+    </div>
+    <p class="planner-storage-status" id="planner-status" role="status" aria-live="polite"></p>
+    <div class="planner-tools">
+      <button type="button" class="button button-dark" id="group-by-area" disabled>Group saved places by supplied area</button>
+      <p>Copies the supplied groupings into day slots as an editable draft—not a verified route. No travel times or road directions are estimated.</p>
+    </div>
+    <div class="planner-no-saved" id="planner-no-saved" hidden>
+      <p><strong>No saved places yet.</strong> Add a few from the waterfall cards to start a draft.</p>
+      <a class="text-link" href="/#waterfalls">Browse waterfalls <span aria-hidden="true">↗</span></a>
+    </div>
+    <div
+      class="planner-days"
+      id="planner-days"
+      data-places={JSON.stringify(places)}
+      data-area-groups={JSON.stringify(waterfallAreaGroups)}
+    >
+      {days.map((day) => (
+        <article class="planner-day" aria-labelledby={`planner-day-${day}`}>
+          <div class="planner-day-heading">
+            <span class="planner-day-index">{String(day).padStart(2, '0')}</span>
+            <div><p>Day {day}</p><h3 id={`planner-day-${day}`}>Personal plan</h3></div>
+          </div>
+          <ol class="planner-day-list" data-plan-day={day} aria-label={`Places planned for day ${day}`}></ol>
+          <div class="planner-day-controls">
+            <label class="visually-hidden" for={`add-place-day-${day}`}>Choose a saved place for day {day}</label>
+            <select id={`add-place-day-${day}`} data-day-select={day} disabled>
+              <option value="">Choose a saved place…</option>
+            </select>
+            <button type="button" class="button button-dark" data-day-add={day} disabled>Add <span aria-hidden="true">+</span></button>
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
+
+  <section class="planner-data-note">
+    <p class="eyebrow">Why no route is suggested</p>
+    <h2>Nearby takes <em>real data.</em></h2>
+    <p>The area group labels and some distance notes were supplied by the user and are not independently verified. Coordinates, road conditions, and travel times remain unavailable, so this page does not claim that grouped places are nearby or form a feasible route.</p>
+    <a class="text-link" href="/map/">View map data status <span aria-hidden="true">↗</span></a>
+  </section>
+</SiteLayout>
+
+<script>
+  type Place = { slug: string; name: string; areaGroup: string | null };
+  type DayPlan = string[][];
+
+  const placeList = document.querySelector<HTMLElement>('#planner-days');
+  const status = document.querySelector<HTMLElement>('#planner-status');
+  const noSaved = document.querySelector<HTMLElement>('#planner-no-saved');
+  const groupByAreaButton = document.querySelector<HTMLButtonElement>('#group-by-area');
+  const places = JSON.parse(placeList?.dataset.places ?? '[]') as Place[];
+  const areaGroupOrder = JSON.parse(placeList?.dataset.areaGroups ?? '[]') as string[];
+  const placeBySlug = new Map<string, Place>(places.map((place): [string, Place] => [place.slug, place]));
+  const tripStorageKey = 'kandhamal-waterfalls-trip-v1';
+  const planStorageKey = 'kandhamal-waterfalls-itinerary-v1';
+  const dayCount = 5;
+  const supportedAreaGroups = new Set<string>(areaGroupOrder);
+  let savedSlugs: string[] = [];
+  let plan: DayPlan = Array.from({ length: dayCount }, () => []);
+  let storageUnavailable = false;
+
+  function readList(key: string): unknown {
+    try {
+      return JSON.parse(localStorage.getItem(key) ?? '[]');
+    } catch {
+      storageUnavailable = true;
+      return [];
+    }
+  }
+
+  function persistPlan() {
+    try {
+      localStorage.setItem(planStorageKey, JSON.stringify(plan));
+      storageUnavailable = false;
+    } catch {
+      storageUnavailable = true;
+    }
+    renderPlanner();
+  }
+
+  function renderPlanner() {
+    if (!placeList) return;
+    if (noSaved) noSaved.hidden = savedSlugs.length > 0;
+    placeList.hidden = savedSlugs.length === 0;
+    const savedPlaces = savedSlugs.map((slug) => placeBySlug.get(slug)).filter((place): place is Place => Boolean(place));
+    const areaGroups = new Set(savedPlaces.map((place) => place.areaGroup).filter((areaGroup): areaGroup is string => Boolean(areaGroup)));
+    if (groupByAreaButton) {
+      groupByAreaButton.disabled = savedPlaces.length === 0
+        || savedPlaces.some((place) => !place.areaGroup || !supportedAreaGroups.has(place.areaGroup))
+        || areaGroups.size > dayCount;
+    }
+    if (status) {
+      status.textContent = storageUnavailable
+        ? 'Browser storage is unavailable. Changes will last only until you leave this page.'
+        : savedSlugs.length === 0
+          ? 'Save places from the home page to add them here.'
+          : 'Your five-day draft is saved in this browser. Days are manually arranged, not route-optimized.';
+    }
+
+    for (let dayIndex = 0; dayIndex < dayCount; dayIndex += 1) {
+      const dayNumber = dayIndex + 1;
+      const list = placeList.querySelector<HTMLOListElement>(`[data-plan-day="${dayNumber}"]`);
+      const select = placeList.querySelector<HTMLSelectElement>(`[data-day-select="${dayNumber}"]`);
+      const addButton = placeList.querySelector<HTMLButtonElement>(`[data-day-add="${dayNumber}"]`);
+      if (!list || !select || !addButton) continue;
+
+      list.replaceChildren();
+      plan[dayIndex].forEach((slug) => {
+        const place = placeBySlug.get(slug);
+        if (!place) return;
+        const item = document.createElement('li');
+        item.className = 'planner-place';
+        const link = document.createElement('a');
+        link.href = `/waterfalls/${encodeURIComponent(place.slug)}/`;
+        link.textContent = place.name;
+        const area = document.createElement('span');
+        area.className = 'planner-place-area';
+        area.textContent = place.areaGroup ?? 'Area group not supplied';
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.textContent = 'Remove';
+        remove.setAttribute('aria-label', `Remove ${place.name} from day ${dayNumber}`);
+        remove.addEventListener('click', () => {
+          plan[dayIndex] = plan[dayIndex].filter((itemSlug) => itemSlug !== slug);
+          persistPlan();
+        });
+        item.append(link, area, remove);
+        list.append(item);
+      });
+
+      const assigned = new Set(plan.flat());
+      const available = savedSlugs
+        .filter((slug) => !assigned.has(slug))
+        .map((slug) => placeBySlug.get(slug))
+        .filter((place): place is Place => Boolean(place));
+      select.replaceChildren(new Option('Choose a saved place…', ''));
+      available.forEach((place) => select.add(new Option(place.name, place.slug)));
+      select.disabled = available.length === 0;
+      addButton.disabled = available.length === 0;
+      addButton.onclick = () => {
+        const slug = select.value;
+        if (!slug || !savedSlugs.includes(slug) || plan.flat().includes(slug)) return;
+        plan[dayIndex].push(slug);
+        persistPlan();
+      };
+    }
+  }
+
+  groupByAreaButton?.addEventListener('click', () => {
+    const grouped = new Map<string, string[]>();
+    for (const slug of savedSlugs) {
+      const place = placeBySlug.get(slug);
+      if (!place?.areaGroup) return;
+      grouped.set(place.areaGroup, [...(grouped.get(place.areaGroup) ?? []), slug]);
+    }
+    if (grouped.size === 0 || grouped.size > dayCount) return;
+    const orderedGroups = areaGroupOrder
+      .filter((areaGroup) => grouped.has(areaGroup))
+      .map((areaGroup) => grouped.get(areaGroup) ?? []);
+    if (orderedGroups.length !== grouped.size) return;
+    plan = Array.from({ length: dayCount }, (_, index) => orderedGroups[index] ?? []);
+    persistPlan();
+  });
+
+  const storedSaved = readList(tripStorageKey);
+  if (Array.isArray(storedSaved)) {
+    savedSlugs = storedSaved.filter((slug): slug is string => typeof slug === 'string' && placeBySlug.has(slug));
+  }
+  const storedPlan = readList(planStorageKey);
+  if (Array.isArray(storedPlan)) {
+    plan = Array.from({ length: dayCount }, (_, index) => {
+      const day = storedPlan[index];
+      return Array.isArray(day)
+        ? day.filter((slug): slug is string => typeof slug === 'string' && savedSlugs.includes(slug) && placeBySlug.has(slug))
+        : [];
+    });
+  }
+  renderPlanner();
+</script>

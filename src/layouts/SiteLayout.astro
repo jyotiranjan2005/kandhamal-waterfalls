@@ -1,0 +1,64 @@
+---
+import '../styles/global.css';
+
+type Props = {
+  title: string;
+  description: string;
+};
+
+const { title, description } = Astro.props;
+const pageTitle = title === 'Home' ? 'Kandhamal Waterfalls — Field notes for the curious' : `${title} — Kandhamal Waterfalls`;
+const canonicalUrl = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : undefined;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#102a24" />
+    <meta name="description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
+    {canonicalUrl && <meta property="og:url" content={canonicalUrl} />}
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>{pageTitle}</title>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="Kandhamal Waterfalls home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none">
+            <path d="M4 23 12 8l5 9 4-6 7 12H4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+            <path d="M13 18v6m4-4v4m4-6v6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+          </svg>
+        </span>
+        <span class="brand-copy">Kandhamal <span>Waterfalls</span></span>
+      </a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="/#waterfalls">Waterfalls</a>
+        <a href="/map/">Map</a>
+        <a href="/trip-planner/">Trip planner</a>
+      </nav>
+    </header>
+    <main id="main">
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <a class="brand footer-brand" href="/">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none">
+            <path d="M4 23 12 8l5 9 4-6 7 12H4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+            <path d="M13 18v6m4-4v4m4-6v6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+          </svg>
+        </span>
+        <span class="brand-copy">Kandhamal <span>Waterfalls</span></span>
+      </a>
+      <p>User-supplied names and notes are clearly labeled; unspecified facts remain open.</p>
+      <span class="footer-note">Made for the journey, not the guesswork.</span>
+    </footer>
+  </body>
+</html>
