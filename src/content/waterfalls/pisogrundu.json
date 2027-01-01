@@ -1,0 +1,30 @@
+{
+  "slug": "pisogrundu",
+  "name": "Pisogrundu",
+  "aliases": [
+    "Pisu Glundu"
+  ],
+  "areaGroup": "Daringbadi & Mandasaru",
+  "block": null,
+  "region": null,
+  "heightFt": null,
+  "river": null,
+  "bestMonths": null,
+  "bestSeason": null,
+  "distanceFromHub": "~33 km from Daringbadi",
+  "nearbyNotes": [
+    "Inside Mandasaru Valley"
+  ],
+  "entryFee": null,
+  "roadCondition": null,
+  "difficulty": null,
+  "coordinates": null,
+  "youtubeId": null,
+  "heroClipUrl": null,
+  "coverImage": null,
+  "gallery": [],
+  "description": null,
+  "tips": [],
+  "sources": [],
+  "catalogOrder": 8
+}

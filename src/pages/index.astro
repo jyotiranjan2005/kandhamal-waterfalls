@@ -1,8 +1,9 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
-import { catalogTargetCount, getWaterfallGallery, hasValidCoordinates, isConfiguredMediaUrl, waterfalls, waterfallAreaGroups } from '../data/waterfalls';
+import { catalogTargetCount, getWaterfallGallery, getWaterfalls, hasValidCoordinates, isConfiguredMediaUrl, waterfallAreaGroups } from '../data/waterfalls';
 import { signatureClipPosterUrl, signatureClipUrl } from '../data/site-config';
 
+const waterfalls = await getWaterfalls();
 const remainingCount = Math.max(0, catalogTargetCount - waterfalls.length);
 const groupedPlaceCount = waterfalls.filter((waterfall) => waterfall.areaGroup).length;
 const placesWithCoordinates = waterfalls.filter((waterfall) => hasValidCoordinates(waterfall.coordinates)).length;

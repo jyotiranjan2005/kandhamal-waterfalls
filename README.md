@@ -20,7 +20,7 @@ The focused catalog test uses Node's built-in TypeScript stripping and therefore
 
 ## Add verified waterfall information
 
-Edit `src/data/waterfalls.ts`. Each record supports:
+Edit the matching JSON file in `src/content/waterfalls/`. Those 30 files are the catalog source of truth; Astro loads and validates them with the strict schema in `src/content.config.ts`, and `src/data/waterfalls.ts` supplies them to the pages in catalog order. The file name must match the record's `slug`, and `catalogOrder` preserves the current listing order. Placeholder video and media examples use the canonical unknown values (`youtubeId: null`, `coverImage: null`, `gallery: []`) rather than fake asset URLs. Each record supports:
 
 - `slug`, `name`, `aliases`, `areaGroup`, `block`, and `region`
 - `heightFt`, `river`, `bestMonths`, `bestSeason`, `distanceFromHub`, `roadCondition`, `entryFee`, and `difficulty`

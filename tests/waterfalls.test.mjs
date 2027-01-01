@@ -1,16 +1,24 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import test from 'node:test';
 import {
-  catalogTargetCount,
   getWaterfallGallery,
   isConfiguredMediaUrl,
   isConfiguredYouTubeId,
-  waterfalls,
-} from '../src/data/waterfalls.ts';
+} from '../src/data/waterfall-schema.ts';
+
+const waterfallDirectory = new URL('../src/content/waterfalls/', import.meta.url);
+const waterfallFiles = (await readdir(waterfallDirectory))
+  .filter((fileName) => fileName.endsWith('.json'))
+  .sort();
+const waterfalls = (await Promise.all(waterfallFiles.map(async (fileName) => {
+  const contents = await readFile(new URL(fileName, waterfallDirectory), 'utf8');
+  return JSON.parse(contents);
+}))).sort((left, right) => left.catalogOrder - right.catalogOrder);
 
 const requiredFields = [
   'slug',
+  'catalogOrder',
   'name',
   'aliases',
   'areaGroup',
@@ -54,12 +62,16 @@ const requiredArrayFields = ['aliases', 'nearbyNotes', 'gallery', 'tips', 'sourc
 
 test('all catalog records have the complete waterfall shape', () => {
   assert.equal(waterfalls.length, 30);
-  assert.equal(waterfalls.length, catalogTargetCount);
+  assert.equal(new Set(waterfalls.map(({ slug }) => slug)).size, 30);
+  assert.deepEqual(waterfalls.map(({ catalogOrder }) => catalogOrder), Array.from({ length: 30 }, (_, index) => index));
 
   for (const waterfall of waterfalls) {
+    assert.deepEqual(Object.keys(waterfall).sort(), [...requiredFields].sort(), `${waterfall.slug} must only contain schema fields`);
     for (const field of requiredFields) {
       assert.ok(Object.hasOwn(waterfall, field), `${waterfall.slug} is missing ${field}`);
     }
+    const fileName = `${waterfall.slug}.json`;
+    assert.ok(waterfallFiles.includes(fileName), `${fileName} must be the record file`);
     assert.ok(typeof waterfall.slug === 'string' && waterfall.slug.length > 0);
     assert.ok(typeof waterfall.name === 'string' && waterfall.name.length > 0);
     for (const field of nullableStringFields) {

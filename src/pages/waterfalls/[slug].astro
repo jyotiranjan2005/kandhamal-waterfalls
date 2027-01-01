@@ -5,11 +5,12 @@ import {
   hasValidCoordinates,
   isConfiguredMediaUrl,
   isConfiguredYouTubeId,
-  waterfalls,
+  getWaterfalls,
   type Waterfall,
 } from '../../data/waterfalls';
 
-export function getStaticPaths() {
+export async function getStaticPaths() {
+  const waterfalls = await getWaterfalls();
   return waterfalls.map((waterfall) => ({
     params: { slug: waterfall.slug },
     props: { waterfall },

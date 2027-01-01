@@ -1,7 +1,8 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
-import { waterfalls, waterfallAreaGroups } from '../data/waterfalls';
+import { getWaterfalls, waterfallAreaGroups } from '../data/waterfalls';
 
+const waterfalls = await getWaterfalls();
 const places = waterfalls.map(({ slug, name, areaGroup }) => ({ slug, name, areaGroup }));
 const days = [1, 2, 3, 4, 5];
 ---

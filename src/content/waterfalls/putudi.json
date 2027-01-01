@@ -1,0 +1,32 @@
+{
+  "slug": "putudi",
+  "name": "Putudi Waterfall",
+  "aliases": [],
+  "areaGroup": "Phulbani & Chakapad",
+  "block": null,
+  "region": "Phulbani",
+  "heightFt": 60,
+  "river": "Salunki River",
+  "bestMonths": null,
+  "bestSeason": "October – March",
+  "distanceFromHub": "~18 km from Phulbani town",
+  "nearbyNotes": [],
+  "entryFee": null,
+  "roadCondition": "Paved road initially, followed by an off-road forest stretch",
+  "difficulty": "Moderate",
+  "coordinates": {
+    "lat": 20.419,
+    "lng": 84.178
+  },
+  "youtubeId": null,
+  "heroClipUrl": null,
+  "coverImage": null,
+  "gallery": [],
+  "description": "Set along the Salunki River inside dense forest, Putudi is one of the best-known waterfalls near Phulbani, featuring a wide rocky basin and scenic viewpoint.",
+  "tips": [
+    "Carry drinking water and snacks; shops are limited near the falls.",
+    "Wear footwear with good grip when descending wet rocks."
+  ],
+  "sources": [],
+  "catalogOrder": 0
+}

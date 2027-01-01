@@ -1,8 +1,9 @@
 ---
 import SiteLayout from '../layouts/SiteLayout.astro';
-import { hasValidCoordinates, waterfalls } from '../data/waterfalls';
+import { getWaterfalls, hasValidCoordinates } from '../data/waterfalls';
 import 'leaflet/dist/leaflet.css';
 
+const waterfalls = await getWaterfalls();
 const placesWithCoordinates = waterfalls.flatMap((waterfall) => {
   const coordinates = waterfall.coordinates;
   return hasValidCoordinates(coordinates)
